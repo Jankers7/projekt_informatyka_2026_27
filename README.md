@@ -1,4 +1,14 @@
 # Projekt informatyka 2026/27
 Autor: Michał Jankowski
 Laboratorium informatyki 2026/27
-i tutaj też powinienembył coś dodać
+
+# River Raid (wariacja w C++ / SFML 3)
+
+Prosta gra zręcznościowa napisana od zera w C++ z użyciem biblioteki SFML 3.
+Zamiast rozwijać Arkanoida z zajęć, zdecydowałem się na własny projekt.
+
+Zrezygnowałem z generowania mapy na rzecz statycznego tła, żeby skupić się na architekturze obiektowej, strzelaniu, dwóch typach przeciwników, kolizjach i grafikach.
+
+## Sterowanie
+- A / D lub Strzałki lewo/prawo - ruch
+- Spacja - strzał
