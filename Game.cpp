@@ -1,7 +1,8 @@
 #include "Game.h"
+#include <iostream>
 #include <cmath>
 #include <stdexcept>
-#include <iostream>
+#include <cstdlib>
 
 Player::Player(float startX, float startY, float w, float h, float s)
     : x(startX), y(startY), width(w), height(h), speed(s) {
@@ -60,12 +61,37 @@ void Game::update(sf::Time dt) {
     std::erase_if(m_bullets, [this](const Bullet& bullet) {
         return bullet.isOffScreen(windowHeight);
     });
+    m_spawnTimer -= dt.asSeconds();
+    if (m_spawnTimer <= 0.f) {
+        float randomX = static_cast<float>(50 + (std::rand() % 700));
+
+        if (std::rand() % 2 == 0) {
+            //wolniejsza czerwona
+            m_enemies.emplace_back(randomX, -30.f, 2.0f, 2, sf::Color::Red);
+        } else {
+            //szybsza pomaranczowa
+            m_enemies.emplace_back(randomX, -30.f, 4.0f, 1, sf::Color(255, 140, 0));
+        }
+
+        m_spawnTimer = 1.f; //wrog na sekunde
+    }
+    for (auto& enemy : m_enemies) {
+        enemy.update();
+    }
+    
+    std::erase_if(m_enemies, [this](const Enemy& enemy) {
+        return enemy.isDestroyed() || enemy.isOffScreen(windowHeight);
+    });
 }
 
 void Game::render(sf::RenderTarget& target) const {
     m_player.draw(target);
     for(const auto& bullet : m_bullets) {
         bullet.draw(target);
+    }
+
+    for (const auto& enemy : m_enemies) {
+        enemy.draw(target);
     }
 }
 
@@ -88,4 +114,30 @@ bool Bullet::isOffScreen(float windowHeight) const {
 
 void Bullet::draw(sf::RenderTarget& target) const {
     target.draw(shape);
+}
+
+Enemy::Enemy(float startX, float startY, float s, int health, sf::Color color)
+    : x(startX), y(startY), speed(s), hp(health) {
+    shape.setSize({40.f, 40.f});
+    shape.setPosition({x, y});
+    shape.setOrigin({20.f, 20.f});
+    shape.setFillColor(color);
+}
+
+void Enemy::update() {
+    y += speed;
+    shape.setPosition({x, y});
+}
+
+void Enemy::hit() {
+    hp--;
+    if (hp <= 0) {
+        destroyed = true;
+    }
+}
+
+void Enemy::draw(sf::RenderTarget& target) const {
+    if (!destroyed) {
+        target.draw(shape);
+    }
 }

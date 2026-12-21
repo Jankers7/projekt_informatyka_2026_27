@@ -20,22 +20,6 @@ class Player{
     float getY() const { return y; };
 };
 
-class Bullet;
-
-class Game {
-    private:
-    float windowWidth = 800;
-    float windowHeight = 600;
-    Player m_player;
-    std::vector<Bullet> m_bullets;
-    float m_bulletCooldown = 0.25f;
-
-    public:
-    Game();
-    void update(sf::Time dt);
-    void render (sf::RenderTarget& target) const;
-};
-
 class Bullet {
     private:
     float x, y;
@@ -49,3 +33,39 @@ class Bullet {
     void draw(sf::RenderTarget& target) const;
     float getY() const { return y; };
 };
+
+class Enemy {
+private:
+    float x, y;
+    float speed;
+    int hp;
+    bool destroyed = false;
+    sf::RectangleShape shape;
+
+public:
+    Enemy(float startX, float startY, float s, int health, sf::Color color);
+    void update();
+    void hit();
+    bool isDestroyed() const { return destroyed; }
+    bool isOffScreen(float windowHeight) const { return y > windowHeight + 40.f; }
+    void draw(sf::RenderTarget& target) const;
+    float getX() const { return x; }
+    float getY() const { return y; }
+};
+
+class Game {
+    private:
+    float windowWidth = 800;
+    float windowHeight = 600;
+    Player m_player;
+    std::vector<Bullet> m_bullets;
+    float m_bulletCooldown = 0.25f;
+    std::vector<Enemy> m_enemies;
+    float m_spawnTimer = 0.f;
+
+    public:
+    Game();
+    void update(sf::Time dt);
+    void render (sf::RenderTarget& target) const;
+};
+
