@@ -4,6 +4,23 @@
 #include <vector>
 #include <string>
 
+class Menu {
+private:
+    sf::Font font;
+    std::vector<sf::Text> menu;
+    int selectedItem = 0;
+
+public:
+    static const int MAX_LICZBA_OPCJI = 4;
+
+    Menu(float width, float height);
+    void przesunG();
+    void przesunD();
+    int getSelectedItem() const;
+    void draw(sf::RenderWindow& window);
+    void drawScores(sf::RenderTarget& target, int lastScore) const;
+};
+
 class Player{
     private:
     float x,y;
@@ -16,6 +33,7 @@ class Player{
     void moveright();
     void clamptobounds(float windowWidth);
     void draw (sf::RenderTarget& target) const;
+    void setPosition(float newX, float newY);
     float getX() const { return x; };
     float getY() const { return y; };
     void setTexture(const sf::Texture& texture);
@@ -53,6 +71,8 @@ public:
     void draw(sf::RenderTarget& target) const;
     float getX() const { return x; }
     float getY() const { return y; }
+    float getSpeed() const { return speed; }
+    int getHp() const { return hp; }
     void setTexture(const sf::Texture& texture);
 };
 
@@ -69,11 +89,17 @@ class Game {
     sf::Texture m_playerTex;
     sf::Texture m_slowEnemyTex;
     sf::Texture m_fastEnemyTex;
-    
+    int m_score = 0;
+    sf::Font m_font;
+    sf::Text m_scoreText{m_font};
 
     public:
     Game();
     void update(sf::Time dt);
     void render (sf::RenderTarget& target) const;
+    int getScore() const;
+    bool isGameOver() const;
+    bool saveToFile(const std::string& filename) const;
+    bool loadFromFile(const std::string& filename);
 };
 

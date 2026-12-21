@@ -3,6 +3,69 @@
 #include <cmath>
 #include <stdexcept>
 #include <cstdlib>
+#include <fstream>
+
+Menu::Menu(float width, float height) {
+    if (!font.openFromFile("C:\\Windows\\Fonts\\arial.ttf") &&
+        !font.openFromFile("arial.ttf")) {
+        std::cout << "BLAD czcionki menu\n";
+    }
+
+    const std::string labels[MAX_LICZBA_OPCJI] = {
+        "Nowa gra", "Wczytaj gre", "Ostatnie wyniki", "Wyjscie"
+    };
+    const float heights[MAX_LICZBA_OPCJI] = {
+        height / 5.f, height * 2.f / 5.f,
+        height * 3.f / 5.f, height * 4.f / 5.f
+    };
+
+    for (int i = 0; i < MAX_LICZBA_OPCJI; i++) {
+        sf::Text text(font);
+        text.setString(labels[i]);
+        text.setPosition({width / 3.f, heights[i]});
+        text.setFillColor(i == selectedItem ? sf::Color::Cyan : sf::Color::White);
+        if (i == selectedItem) {
+            text.setStyle(sf::Text::Style::Bold);
+        }
+        menu.push_back(text);
+    }
+}
+
+void Menu::przesunG() {
+    menu[selectedItem].setFillColor(sf::Color::White);
+    menu[selectedItem].setStyle(sf::Text::Style::Regular);
+    selectedItem = (selectedItem - 1 + MAX_LICZBA_OPCJI) % MAX_LICZBA_OPCJI;
+    menu[selectedItem].setFillColor(sf::Color::Cyan);
+    menu[selectedItem].setStyle(sf::Text::Style::Bold);
+}
+
+void Menu::przesunD() {
+    menu[selectedItem].setFillColor(sf::Color::White);
+    menu[selectedItem].setStyle(sf::Text::Style::Regular);
+    selectedItem = (selectedItem + 1) % MAX_LICZBA_OPCJI;
+    menu[selectedItem].setFillColor(sf::Color::Cyan);
+    menu[selectedItem].setStyle(sf::Text::Style::Bold);
+}
+
+int Menu::getSelectedItem() const {
+    return selectedItem;
+}
+
+void Menu::draw(sf::RenderWindow& window) {
+    for (const auto& item : menu) {
+        window.draw(item);
+    }
+}
+
+void Menu::drawScores(sf::RenderTarget& target, int lastScore) const {
+    sf::Text text(font);
+    text.setString("Ostatni wynik: " + std::to_string(lastScore) +
+                   "\n\nEnter lub Esc - powrot");
+    text.setCharacterSize(28);
+    text.setFillColor(sf::Color::White);
+    text.setPosition({80.f, 180.f});
+    target.draw(text);
+}
 
 Player::Player(float startX, float startY, float w, float h, float s)
     : x(startX), y(startY), width(w), height(h), speed(s) {
@@ -28,6 +91,12 @@ void Player::clamptobounds(float windowWidth) {
     } else if (x + width / 2 > windowWidth) {
         x = windowWidth - width / 2;
     }
+    shape.setPosition({x, y});
+}
+
+void Player::setPosition(float newX, float newY) {
+    x = newX;
+    y = newY;
     shape.setPosition({x, y});
 }
 
@@ -90,6 +159,11 @@ void Game::update(sf::Time dt) {
             if (dx < 22.5f && dy < 25.f) {
                 enemy.hit();
                 bullet = Bullet(-100.f, -100.f, 0.f);
+                if (enemy.isDestroyed()) {
+                    m_score += 1;
+                    m_scoreText.setString("Punkty: " + std::to_string(m_score));
+                    break;
+                }
             }
         }
     }
@@ -119,6 +193,7 @@ void Game::render(sf::RenderTarget& target) const {
     for (const auto& enemy : m_enemies) {
         enemy.draw(target);
     }
+    target.draw(m_scoreText);
 }
 
 Bullet::Bullet(float startX, float startY, float s)
@@ -183,4 +258,79 @@ Game::Game() : m_player(windowWidth / 2, windowHeight - 50, 50, 50, 5) {
     if (!m_slowEnemyTex.loadFromFile("wolna_lodka_bez_tla.png")) std::cout << "BLAD wolna\n";
     if (!m_fastEnemyTex.loadFromFile("szybka_lodka_bez_tla.png")) std::cout << "BLAD szybka\n";
     m_player.setTexture(m_playerTex);
+    if (!m_font.openFromFile("C:\\Windows\\Fonts\\arial.ttf")) {
+        std::cout << "BLAD czcionki\n";
+    }
+    m_scoreText.setCharacterSize(24);
+    m_scoreText.setFillColor(sf::Color::White);
+    m_scoreText.setPosition({10.f, 10.f});
+    m_scoreText.setString("Punkty: 0");
+}
+
+int Game::getScore() const {
+    return m_score;
+}
+
+bool Game::isGameOver() const {
+    return m_gameOver;
+}
+
+bool Game::saveToFile(const std::string& filename) const {
+    std::ofstream file(filename);
+    if (!file) {
+        return false;
+    }
+
+    file << m_score << '\n';
+    file << m_player.getX() << ' ' << m_player.getY() << '\n';
+    file << m_enemies.size() << '\n';
+    for (const auto& enemy : m_enemies) {
+        file << enemy.getX() << ' ' << enemy.getY() << ' '
+             << enemy.getSpeed() << ' ' << enemy.getHp() << '\n';
+    }
+    return static_cast<bool>(file);
+}
+
+bool Game::loadFromFile(const std::string& filename) {
+    std::ifstream file(filename);
+    if (!file) {
+        return false;
+    }
+
+    int score;
+    float playerX;
+    float playerY;
+    int enemyCount;
+    if (!(file >> score >> playerX >> playerY >> enemyCount) || enemyCount < 0) {
+        return false;
+    }
+
+    std::vector<Enemy> loadedEnemies;
+    for (int i = 0; i < enemyCount; i++) {
+        float x;
+        float y;
+        float speed;
+        int hp;
+        if (!(file >> x >> y >> speed >> hp)) {
+            return false;
+        }
+
+        loadedEnemies.emplace_back(x, y, speed, hp, sf::Color::White);
+        if (speed < 3.0f) {
+            loadedEnemies.back().setTexture(m_slowEnemyTex);
+        } else {
+            loadedEnemies.back().setTexture(m_fastEnemyTex);
+        }
+    }
+
+    m_bullets.clear();
+    m_enemies = loadedEnemies;
+    m_gameOver = false;
+    m_score = score;
+    m_scoreText.setString("Punkty: " + std::to_string(m_score));
+    m_player.setPosition(playerX, playerY);
+    m_player.setTexture(m_playerTex);
+    m_spawnTimer = 1.5f;
+    m_bulletCooldown = 0.25f;
+    return true;
 }
