@@ -35,10 +35,11 @@ void Player::draw(sf::RenderTarget& target) const {
     target.draw(shape);
 }
 
-
-Game::Game() : m_player(windowWidth / 2, windowHeight - 50, 50, 20, 5) {}
-
 void Game::update(sf::Time dt) {
+    if (m_gameOver) {
+        return;
+    }
+    
     if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left) || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) {
         m_player.moveleft();
     }
@@ -66,19 +67,44 @@ void Game::update(sf::Time dt) {
         float randomX = static_cast<float>(50 + (std::rand() % 700));
 
         if (std::rand() % 2 == 0) {
-            //wolniejsza czerwona
-            m_enemies.emplace_back(randomX, -30.f, 2.0f, 2, sf::Color::Red);
+            m_enemies.emplace_back(randomX, -30.f, 2.0f, 2, sf::Color::White);
+            m_enemies.back().setTexture(m_slowEnemyTex);
         } else {
-            //szybsza pomaranczowa
-            m_enemies.emplace_back(randomX, -30.f, 4.0f, 1, sf::Color(255, 140, 0));
+            m_enemies.emplace_back(randomX, -30.f, 4.0f, 1, sf::Color::White);
+            m_enemies.back().setTexture(m_fastEnemyTex);
         }
 
-        m_spawnTimer = 1.f; //wrog na sekunde
+        m_spawnTimer = 1.5f; //wrog co 1.5 sekundy 
     }
     for (auto& enemy : m_enemies) {
         enemy.update();
     }
-    
+
+    for (auto& enemy : m_enemies) {
+        if (enemy.isDestroyed()) continue;
+
+        for (auto& bullet : m_bullets) {
+            float dx = std::abs(bullet.getX() - enemy.getX());
+            float dy = std::abs(bullet.getY() - enemy.getY());
+
+            if (dx < 22.5f && dy < 25.f) {
+                enemy.hit();
+                bullet = Bullet(-100.f, -100.f, 0.f);
+            }
+        }
+    }
+
+    for (const auto& enemy : m_enemies) {
+        if (enemy.isDestroyed()) continue;
+
+        float dx = std::abs(m_player.getX() - enemy.getX());
+        float dy = std::abs(m_player.getY() - enemy.getY());
+
+        if (dx < 45.f && dy < 30.f) {
+            m_gameOver = true;
+        }
+    }
+
     std::erase_if(m_enemies, [this](const Enemy& enemy) {
         return enemy.isDestroyed() || enemy.isOffScreen(windowHeight);
     });
@@ -140,4 +166,21 @@ void Enemy::draw(sf::RenderTarget& target) const {
     if (!destroyed) {
         target.draw(shape);
     }
+}
+
+void Player::setTexture(const sf::Texture& texture) {
+    shape.setTexture(&texture);
+    shape.setFillColor(sf::Color::White);
+}
+
+void Enemy::setTexture(const sf::Texture& texture) {
+    shape.setTexture(&texture);
+    shape.setFillColor(sf::Color::White);
+}
+
+Game::Game() : m_player(windowWidth / 2, windowHeight - 50, 50, 50, 5) {
+    if (!m_playerTex.loadFromFile("samolocik_bez_tla.png")) std::cout << "BLAD samolocik\n";
+    if (!m_slowEnemyTex.loadFromFile("wolna_lodka_bez_tla.png")) std::cout << "BLAD wolna\n";
+    if (!m_fastEnemyTex.loadFromFile("szybka_lodka_bez_tla.png")) std::cout << "BLAD szybka\n";
+    m_player.setTexture(m_playerTex);
 }

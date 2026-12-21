@@ -18,6 +18,7 @@ class Player{
     void draw (sf::RenderTarget& target) const;
     float getX() const { return x; };
     float getY() const { return y; };
+    void setTexture(const sf::Texture& texture);
 };
 
 class Bullet {
@@ -31,6 +32,7 @@ class Bullet {
     void update();
     bool isOffScreen(float windowHeight) const;
     void draw(sf::RenderTarget& target) const;
+    float getX() const { return x; };
     float getY() const { return y; };
 };
 
@@ -51,6 +53,7 @@ public:
     void draw(sf::RenderTarget& target) const;
     float getX() const { return x; }
     float getY() const { return y; }
+    void setTexture(const sf::Texture& texture);
 };
 
 class Game {
@@ -62,6 +65,11 @@ class Game {
     float m_bulletCooldown = 0.25f;
     std::vector<Enemy> m_enemies;
     float m_spawnTimer = 0.f;
+    bool m_gameOver = false;
+    sf::Texture m_playerTex;
+    sf::Texture m_slowEnemyTex;
+    sf::Texture m_fastEnemyTex;
+    
 
     public:
     Game();
